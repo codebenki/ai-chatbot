@@ -1,10 +1,10 @@
 import "./App.css";
-import ChatBox from "./components/ChatBox";
+import Chat from "./components/Chat/Chat";
 
 function App() {
   return (
     <>
-      <ChatBox />
+      <Chat />
     </>
   );
 }
