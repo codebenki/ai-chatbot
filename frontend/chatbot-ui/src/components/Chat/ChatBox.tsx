@@ -1,22 +1,44 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Message } from "../../types/chat";
 
 type Props = {
   addMessage: (m: Message) => void;
 };
 
+const MAX_TEXTAREA_HEIGHT = 200;
+
 export default function ChatBox({ addMessage }: Props) {
   const [loading, setLoading] = useState(false);
   const [chatData, setChatData] = useState("");
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  //resize text area
+  const autoResize = () => {
+    const el = textareaRef.current;
+    if (!el) return;
 
-    if (!chatData.trim()) return;
+    el.style.height = "auto";
+
+    const newHeight = Math.min(el.scrollHeight, MAX_TEXTAREA_HEIGHT);
+    el.style.height = `${newHeight}px`;
+
+    el.style.overflowY =
+      el.scrollHeight > MAX_TEXTAREA_HEIGHT ? "auto" : "hidden";
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSubmit();
+    }
+  };
+
+  //submit client content to api
+  const handleSubmit = async () => {
+    if (!chatData.trim() || loading) return;
 
     setLoading(true);
 
-    //show client message
     addMessage({
       role: "User",
       content: chatData,
@@ -25,17 +47,12 @@ export default function ChatBox({ addMessage }: Props) {
     try {
       const response = await fetch("http://127.0.0.1:8000/ai", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          content: chatData,
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: chatData }),
       });
 
       const data = await response.json();
 
-      //show AI response
       addMessage({
         role: "AI",
         content: data,
@@ -45,19 +62,35 @@ export default function ChatBox({ addMessage }: Props) {
     } finally {
       setLoading(false);
       setChatData("");
+
+      // Reset height after send
+      if (textareaRef.current) {
+        textareaRef.current.style.height = "auto";
+        textareaRef.current.style.overflowY = "hidden";
+      }
     }
   };
 
   return (
     <div className="p-2">
-      <form onSubmit={handleSubmit}>
-        <fieldset className="fieldset flex justify-between bg-base-200 border-base-300 rounded-box border p-4">
-          <input
-            type="text"
-            className="input w-full"
-            placeholder="Message"
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          handleSubmit();
+        }}
+      >
+        <fieldset className="fieldset flex gap-2 bg-base-200 border-base-300 rounded-box border p-4">
+          <textarea
+            ref={textareaRef}
+            rows={1}
+            className="textarea textarea-bordered w-full resize-none"
+            placeholder="Start Typing..."
             value={chatData}
-            onChange={(e) => setChatData(e.target.value)}
+            onChange={(e) => {
+              setChatData(e.target.value);
+              autoResize();
+            }}
+            onKeyDown={handleKeyDown}
             disabled={loading}
           />
 

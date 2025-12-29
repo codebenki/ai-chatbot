@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Message } from "../../types/chat";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 type Props = {
   messages: Message[];
@@ -33,7 +35,11 @@ export default function ChatHistory({ messages }: Props) {
                 }
               `}
             >
-              {m.content}
+              <div className="text-sm leading-relaxed whitespace-pre-wrap">
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                  {m.content}
+                </ReactMarkdown>
+              </div>
             </div>
           </div>
         );
